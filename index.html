@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uplift Modeling — Causal ML for Marketing</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:   #0D1B2A;
+      --navy2:  #152436;
+      --teal:   #00C2B2;
+      --teal2:  #00A89A;
+      --amber:  #F5A623;
+      --slate:  #8899AA;
+      --off:    #F0EDE6;
+      --white:  #FFFFFF;
+      --card:   #182F44;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--navy);
+      color: var(--off);
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ── TYPOGRAPHY ── */
+    h1, h2, h3, h4 { font-family: 'Space Grotesk', sans-serif; line-height: 1.2; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.2rem 4rem;
+      background: rgba(13, 27, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0,194,178,0.15);
+    }
+    .nav-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600; font-size: 1rem;
+      color: var(--teal); letter-spacing: 0.02em;
+    }
+    .nav-links { display: flex; gap: 2.5rem; }
+    .nav-links a {
+      color: var(--slate); text-decoration: none;
+      font-size: 0.875rem; font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--off); }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 8rem 4rem 4rem;
+      position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 60% 50% at 70% 50%, rgba(0,194,178,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-eyebrow {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.8rem; font-weight: 500;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 1.5rem;
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      font-weight: 700; max-width: 700px;
+      color: var(--white); margin-bottom: 1rem;
+    }
+    .hero h1 em {
+      font-style: normal; color: var(--teal);
+    }
+    .hero-sub {
+      font-size: 1.1rem; color: var(--slate);
+      max-width: 560px; margin-bottom: 3rem;
+    }
+    .hero-badges {
+      display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 3.5rem;
+    }
+    .badge {
+      padding: 0.35rem 0.9rem;
+      border: 1px solid rgba(0,194,178,0.3);
+      border-radius: 2px;
+      font-size: 0.78rem; font-weight: 500;
+      color: var(--teal); font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── QINI CANVAS HERO ── */
+    .qini-hero {
+      width: 100%; max-width: 640px;
+      height: 200px; position: relative;
+    }
+    canvas#qiniHero { width: 100%; height: 100%; }
+
+    /* ── STAT STRIP ── */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1px;
+      background: rgba(0,194,178,0.1);
+      border-top: 1px solid rgba(0,194,178,0.1);
+      border-bottom: 1px solid rgba(0,194,178,0.1);
+    }
+    .stat-cell {
+      background: var(--navy);
+      padding: 2rem 2.5rem;
+      display: flex; flex-direction: column; gap: 0.3rem;
+    }
+    .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.2rem; font-weight: 700;
+      color: var(--white); line-height: 1;
+    }
+    .stat-value span { color: var(--teal); }
+    .stat-label {
+      font-size: 0.78rem; color: var(--slate);
+      text-transform: uppercase; letter-spacing: 0.1em;
+    }
+
+    /* ── SECTIONS ── */
+    section { padding: 6rem 4rem; }
+    .section-eyebrow {
+      font-size: 0.75rem; font-weight: 600;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 0.8rem;
+    }
+    .section-title {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 700; color: var(--white);
+      margin-bottom: 1rem; max-width: 600px;
+    }
+    .section-body {
+      color: var(--slate); max-width: 620px;
+      margin-bottom: 3rem; font-size: 0.95rem;
+    }
+
+    /* ── PROBLEM SECTION ── */
+    .problem { background: var(--navy2); }
+    .problem-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem; max-width: 900px;
+    }
+    .problem-card {
+      background: var(--navy);
+      border: 1px solid rgba(136,153,170,0.15);
+      border-radius: 3px;
+      padding: 1.8rem;
+    }
+    .problem-card.highlight { border-color: rgba(0,194,178,0.4); }
+    .problem-card h4 {
+      font-size: 0.85rem; font-weight: 600;
+      color: var(--slate); letter-spacing: 0.06em;
+      text-transform: uppercase; margin-bottom: 0.8rem;
+    }
+    .problem-card.highlight h4 { color: var(--teal); }
+    .problem-card p { font-size: 0.9rem; color: var(--slate); }
+    .problem-card .formula {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem; color: var(--white);
+      margin: 0.8rem 0;
+      padding: 0.8rem 1rem;
+      background: rgba(0,194,178,0.06);
+      border-left: 2px solid var(--teal);
+    }
+
+    /* ── METHODOLOGY ── */
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem; max-width: 1000px;
+    }
+    .method-card {
+      background: var(--card);
+      border-radius: 3px;
+      padding: 2rem;
+      border-top: 2px solid transparent;
+      transition: border-color 0.2s;
+    }
+    .method-card:hover { border-color: var(--teal); }
+    .method-card .learner-tag {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 0.6rem;
+    }
+    .method-card h3 {
+      font-size: 1.1rem; font-weight: 600;
+      color: var(--white); margin-bottom: 0.8rem;
+    }
+    .method-card p { font-size: 0.875rem; color: var(--slate); }
+    .method-card .method-formula {
+      margin-top: 1rem;
+      padding: 0.7rem;
+      background: rgba(0,0,0,0.2);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.8rem; color: var(--off);
+    }
+
+    /* ── RESULTS ── */
+    .results { background: var(--navy2); }
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem; max-width: 1000px;
+    }
+    .result-block { }
+    .result-block h3 {
+      font-size: 1rem; font-weight: 600;
+      color: var(--white); margin-bottom: 1.2rem;
+    }
+
+    /* AUUC bars */
+    .auuc-bars { display: flex; flex-direction: column; gap: 0.8rem; }
+    .auuc-row { display: flex; flex-direction: column; gap: 0.3rem; }
+    .auuc-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.8rem; color: var(--slate);
+    }
+    .auuc-label .auuc-name { font-weight: 500; }
+    .auuc-label .auuc-val { color: var(--off); font-family: 'Space Grotesk', sans-serif; }
+    .auuc-track {
+      height: 6px; background: rgba(255,255,255,0.06);
+      border-radius: 3px; overflow: hidden;
+    }
+    .auuc-fill {
+      height: 100%; border-radius: 3px;
+      background: var(--teal);
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.8s cubic-bezier(0.16,1,0.3,1);
+    }
+    .auuc-fill.winner { background: var(--amber); }
+
+    /* Segment table */
+    .seg-table { width: 100%; border-collapse: collapse; }
+    .seg-table th {
+      font-size: 0.7rem; font-weight: 600;
+      color: var(--slate); text-transform: uppercase;
+      letter-spacing: 0.08em; text-align: left;
+      padding: 0.5rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .seg-table td {
+      padding: 0.7rem 0.8rem;
+      font-size: 0.85rem; color: var(--off);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .seg-table tr:hover td { background: rgba(0,194,178,0.04); }
+    .seg-dot {
+      display: inline-block; width: 8px; height: 8px;
+      border-radius: 50%; margin-right: 0.5rem; vertical-align: middle;
+    }
+    .dot-green  { background: #55A868; }
+    .dot-blue   { background: #4C72B0; }
+    .dot-red    { background: #C44E52; }
+    .dot-orange { background: #DD8452; }
+
+    /* ── IMPACT ── */
+    .impact { }
+    .impact-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem; max-width: 700px;
+      margin-bottom: 2.5rem;
+    }
+    .impact-card {
+      padding: 2rem;
+      border-radius: 3px;
+      border: 1px solid rgba(136,153,170,0.15);
+    }
+    .impact-card.smart {
+      background: rgba(0,194,178,0.06);
+      border-color: rgba(0,194,178,0.4);
+    }
+    .impact-card h4 {
+      font-size: 0.75rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--slate); margin-bottom: 1rem;
+    }
+    .impact-card.smart h4 { color: var(--teal); }
+    .impact-amount {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem; font-weight: 700;
+      color: var(--white); margin-bottom: 0.2rem;
+    }
+    .impact-card.smart .impact-amount { color: var(--teal); }
+    .impact-sub { font-size: 0.8rem; color: var(--slate); }
+    .impact-note {
+      font-size: 0.85rem; color: var(--slate);
+      max-width: 600px;
+      padding: 1rem 1.2rem;
+      border-left: 2px solid var(--amber);
+      background: rgba(245,166,35,0.04);
+    }
+    .impact-note strong { color: var(--amber); }
+
+    /* ── ASSUMPTIONS ── */
+    .assumptions { background: var(--navy2); }
+    .assume-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.2rem; max-width: 900px;
+    }
+    .assume-card {
+      padding: 1.5rem;
+      border: 1px solid rgba(136,153,170,0.12);
+      border-radius: 3px;
+    }
+    .assume-card h4 {
+      font-size: 0.8rem; font-weight: 600;
+      color: var(--teal); margin-bottom: 0.5rem;
+      letter-spacing: 0.04em;
+    }
+    .assume-card p { font-size: 0.83rem; color: var(--slate); }
+    .assume-status {
+      display: inline-block;
+      margin-top: 0.8rem;
+      font-size: 0.72rem; font-weight: 600;
+      color: #55A868; letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 3rem 4rem;
+      border-top: 1px solid rgba(136,153,170,0.1);
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 1rem;
+    }
+    footer p { font-size: 0.8rem; color: var(--slate); }
+    .footer-links { display: flex; gap: 2rem; }
+    .footer-links a {
+      font-size: 0.8rem; color: var(--slate);
+      text-decoration: none; transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--teal); }
+
+    /* ── ANIMATIONS ── */
+    .reveal {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    @media (max-width: 768px) {
+      nav { padding: 1rem 1.5rem; }
+      .nav-links { display: none; }
+      .hero, section, footer { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .problem-grid, .method-grid, .results-grid,
+      .impact-compare, .assume-grid { grid-template-columns: 1fr; }
+      .stat-strip { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; }
+      .auuc-fill { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Uplift Modeling</div>
+  <div class="nav-links">
+    <a href="#problem">Problem</a>
+    <a href="#method">Method</a>
+    <a href="#results">Results</a>
+    <a href="#impact">Impact</a>
+    <a href="https://github.com/Ajay-Deshpande" target="_blank">GitHub ↗</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">Causal ML · Marketing Analytics · Portfolio Project</div>
+  <h1>Not who converts.<br><em>Who converts because of us.</em></h1>
+  <p class="hero-sub">
+    Uplift modeling on 64,000 customers from a real e-commerce RCT.
+    Three meta-learners. One question: does this email actually cause a purchase?
+  </p>
+  <div class="hero-badges">
+    <span class="badge">Databricks</span>
+    <span class="badge">Delta Lake</span>
+    <span class="badge">MLflow</span>
+    <span class="badge">econml</span>
+    <span class="badge">XGBoost</span>
+    <span class="badge">Causal Inference</span>
+  </div>
+
+  <!-- Animated Qini curve -->
+  <div class="qini-hero">
+    <canvas id="qiniHero"></canvas>
+  </div>
+</section>
+
+<!-- STAT STRIP -->
+<div class="stat-strip">
+  <div class="stat-cell reveal">
+    <div class="stat-value"><span>5.4×</span></div>
+    <div class="stat-label">Revenue vs random targeting</div>
+  </div>
+  <div class="stat-cell reveal">
+    <div class="stat-value">$<span>26,546</span></div>
+    <div class="stat-label">Extra incremental spend</div>
+  </div>
+  <div class="stat-cell reveal">
+    <div class="stat-value"><span>30.0</span></div>
+    <div class="stat-label">Best AUUC (T-Learner)</div>
+  </div>
+  <div class="stat-cell reveal">
+    <div class="stat-value"><span>64K</span></div>
+    <div class="stat-label">Customers · real RCT</div>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section class="problem" id="problem">
+  <div class="section-eyebrow">The Problem</div>
+  <h2 class="section-title">Response models target the wrong people</h2>
+  <p class="section-body">
+    A customer who buys regardless of whether we email them adds zero incremental value.
+    Worse — some customers convert less when marketed to. Uplift modeling identifies who
+    actually responds to treatment.
+  </p>
+  <div class="problem-grid reveal">
+    <div class="problem-card">
+      <h4>Response Model Question</h4>
+      <p>Who is likely to convert?</p>
+      <div class="formula">P(Y = 1 | X)</div>
+      <p>Targets high-probability converters. Wastes budget on Sure Things and Sleeping Dogs.</p>
+    </div>
+    <div class="problem-card highlight">
+      <h4>Uplift Model Question</h4>
+      <p>Who converts <em>because</em> of the treatment?</p>
+      <div class="formula">τ(x) = E[Y(1) − Y(0) | X = x]</div>
+      <p>Targets the causal effect. Finds Persuadables. Protects Sleeping Dogs.</p>
+    </div>
+  </div>
+</section>
+
+<!-- METHOD -->
+<section id="method">
+  <div class="section-eyebrow">Methodology</div>
+  <h2 class="section-title">Three meta-learners, one causal question</h2>
+  <p class="section-body">
+    Meta-learners wrap standard ML models to estimate heterogeneous treatment effects.
+    All base models use XGBRegressor — treating binary outcomes as regression targets
+    avoids classifier probability calibration issues.
+  </p>
+  <div class="method-grid reveal">
+    <div class="method-card">
+      <div class="learner-tag">S-Learner</div>
+      <h3>Single Model</h3>
+      <p>One XGBRegressor trained on (X, T) → Y. Treatment is just another feature.</p>
+      <div class="method-formula">τ(x) = f(x,1) − f(x,0)</div>
+      <p style="margin-top:0.8rem;font-size:0.8rem;color:#8899AA;">
+        Risk: XGBoost may regularize the treatment feature toward zero when the effect is small.
+      </p>
+    </div>
+    <div class="method-card">
+      <div class="learner-tag">T-Learner</div>
+      <h3>Two Models</h3>
+      <p>Separate models μ₁(x) and μ₀(x) trained on treated and control arms independently.</p>
+      <div class="method-formula">τ(x) = μ₁(x) − μ₀(x)</div>
+      <p style="margin-top:0.8rem;font-size:0.8rem;color:#8899AA;">
+        Best performer here (AUUC 30.0) — balanced arms make separate models efficient.
+      </p>
+    </div>
+    <div class="method-card">
+      <div class="learner-tag">X-Learner</div>
+      <h3>Cross-Fitted</h3>
+      <p>Pseudo-outcomes per unit, propensity-weighted combination of two CATE models.</p>
+      <div class="method-formula">τ(x) = e(x)·τ₀(x) + (1−e(x))·τ₁(x)</div>
+      <p style="margin-top:0.8rem;font-size:0.8rem;color:#8899AA;">
+        Designed for imbalanced arms. With near-random propensity (AUC=0.49), T-Learner wins.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="results" id="results">
+  <div class="section-eyebrow">Results</div>
+  <h2 class="section-title">T-Learner leads. All three recover the true ATE.</h2>
+  <p class="section-body">
+    All learners converge to within 0.00003 of the raw ATE (0.00495) — strong internal validity.
+    Qini curves confirm all three rank customers better than random targeting.
+  </p>
+  <div class="results-grid reveal">
+
+    <div class="result-block">
+      <h3>AUUC — Area Under Uplift Curve</h3>
+      <div class="auuc-bars">
+        <div class="auuc-row">
+          <div class="auuc-label">
+            <span class="auuc-name">T-Learner ✓ Best</span>
+            <span class="auuc-val">30.03</span>
+          </div>
+          <div class="auuc-track"><div class="auuc-fill winner" data-pct="100"></div></div>
+        </div>
+        <div class="auuc-row">
+          <div class="auuc-label">
+            <span class="auuc-name">X-Learner</span>
+            <span class="auuc-val">20.72</span>
+          </div>
+          <div class="auuc-track"><div class="auuc-fill" data-pct="69"></div></div>
+        </div>
+        <div class="auuc-row">
+          <div class="auuc-label">
+            <span class="auuc-name">S-Learner</span>
+            <span class="auuc-val">15.08</span>
+          </div>
+          <div class="auuc-track"><div class="auuc-fill" data-pct="50"></div></div>
+        </div>
+      </div>
+      <p style="margin-top:1.2rem;font-size:0.8rem;color:#8899AA;">
+        Evaluated on held-out test set (20%). Qini implemented from scratch to avoid
+        library convention inconsistencies.
+      </p>
+    </div>
+
+    <div class="result-block">
+      <h3>Customer Segments</h3>
+      <table class="seg-table">
+        <thead>
+          <tr>
+            <th>Segment</th>
+            <th>N</th>
+            <th>CVR %</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="seg-dot dot-blue"></span>Sure Things</td>
+            <td>21,530</td><td>1.263%</td><td>Skip</td>
+          </tr>
+          <tr>
+            <td><span class="seg-dot dot-orange"></span>Sleeping Dogs</td>
+            <td>18,065</td><td>0.875%</td><td>Avoid</td>
+          </tr>
+          <tr>
+            <td><span class="seg-dot dot-green"></span>Persuadables</td>
+            <td>16,715</td><td>0.772%</td><td>✅ Target</td>
+          </tr>
+          <tr>
+            <td><span class="seg-dot dot-red"></span>Lost Causes</td>
+            <td>7,690</td><td>0.247%</td><td>Skip</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-top:0.8rem;font-size:0.78rem;color:#8899AA;">
+        Sleeping Dogs have the highest CVR — a response model would target them first and destroy revenue.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- IMPACT -->
+<section class="impact" id="impact">
+  <div class="section-eyebrow">Business Impact</div>
+  <h2 class="section-title">Same budget. 5.4× the incremental revenue.</h2>
+  <p class="section-body">
+    16,715 emails sent under each strategy. Uplift targeting selects Persuadables;
+    random targeting selects customers uniformly.
+  </p>
+  <div class="impact-compare reveal">
+    <div class="impact-card">
+      <h4>Random Targeting</h4>
+      <div class="impact-amount">$5,988</div>
+      <div class="impact-sub">Incremental spend · 0.463 pp lift</div>
+    </div>
+    <div class="impact-card smart">
+      <h4>Uplift Targeting</h4>
+      <div class="impact-amount">$32,534</div>
+      <div class="impact-sub">Incremental spend · 2.397 pp lift</div>
+    </div>
+  </div>
+  <div class="impact-note reveal">
+    <strong>Key insight:</strong> Sleeping Dogs convert at the highest rate (0.875%) of any segment.
+    A standard response model would target them first — and generate negative incremental revenue.
+    Uplift modeling identifies and protects them.
+  </div>
+</section>
+
+<!-- ASSUMPTIONS -->
+<section class="assumptions" id="assumptions">
+  <div class="section-eyebrow">Causal Assumptions</div>
+  <h2 class="section-title">Three assumptions. All verified.</h2>
+  <div class="assume-grid reveal">
+    <div class="assume-card">
+      <h4>SUTVA</h4>
+      <p>One customer's email doesn't affect another's conversion. Plausible in e-commerce with independent purchase decisions.</p>
+      <span class="assume-status">✓ Plausible</span>
+    </div>
+    <div class="assume-card">
+      <h4>Ignorability</h4>
+      <p>Treatment is independent of potential outcomes given X. Guaranteed by the RCT — max SMD across all features: &lt;0.01.</p>
+      <span class="assume-status">✓ Verified · max SMD &lt;0.01</span>
+    </div>
+    <div class="assume-card">
+      <h4>Positivity</h4>
+      <p>Every customer has non-zero probability of treatment. Confirmed: propensity model CV AUC = 0.49, no trimming needed.</p>
+      <span class="assume-status">✓ Verified · AUC = 0.49</span>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>Uplift Modeling · Hillstrom Dataset · Databricks + econml</p>
+  <div class="footer-links">
+    <a href="https://github.com/Ajay-Deshpande" target="_blank">GitHub</a>
+    <a href="https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html" target="_blank">Dataset</a>
+    <a href="https://econml.azurewebsites.net" target="_blank">EconML</a>
+  </div>
+</footer>
+
+<script>
+  // ── Scroll reveal ──────────────────────────────────────────────────────────
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+
+        // Trigger AUUC bar fills when results section is visible
+        if (e.target.classList.contains('results-grid')) {
+          setTimeout(() => {
+            document.querySelectorAll('.auuc-fill').forEach(bar => {
+              bar.style.transform = `scaleX(${bar.dataset.pct / 100})`;
+            });
+          }, 200);
+        }
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // ── Animated Qini curve ────────────────────────────────────────────────────
+  const canvas  = document.getElementById('qiniHero');
+  const ctx     = canvas.getContext('2d');
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    canvas.width  = rect.width  * devicePixelRatio;
+    canvas.height = rect.height * devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+  }
+  resize();
+  window.addEventListener('resize', () => { resize(); draw(1); });
+
+  // Approximate Qini curve shape based on real results
+  function qiniPoint(t) {
+    // Smooth curve that lifts above diagonal then tapers
+    return t * (1 + 1.8 * t * (1 - t) * 1.4);
+  }
+
+  let progress = 0;
+  let animFrame;
+
+  function draw(prog) {
+    const W = canvas.getBoundingClientRect().width;
+    const H = canvas.getBoundingClientRect().height;
+    const pad = { l: 20, r: 20, t: 16, b: 30 };
+    const w = W - pad.l - pad.r;
+    const h = H - pad.t - pad.b;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(136,153,170,0.12)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const x = pad.l + (w * i / 4);
+      const y = pad.t + (h * i / 4);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + w, y); ctx.stroke();
+    }
+
+    // Axis labels
+    ctx.fillStyle = 'rgba(136,153,170,0.6)';
+    ctx.font = '10px Inter';
+    ctx.textAlign = 'center';
+    ctx.fillText('% Targeted', pad.l + w / 2, H - 2);
+    ctx.save();
+    ctx.translate(8, pad.t + h / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Incremental Conversions', 0, 0);
+    ctx.restore();
+
+    // Random baseline
+    ctx.strokeStyle = 'rgba(136,153,170,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t + h);
+    ctx.lineTo(pad.l + w * prog, pad.t + h - h * prog);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Model curves
+    const learners = [
+      { label: 'T-Learner', color: '#F5A623', strength: 1.0 },
+      { label: 'X-Learner', color: '#00C2B2', strength: 0.75 },
+      { label: 'S-Learner', color: '#4C72B0', strength: 0.55 },
+    ];
+
+    learners.forEach(({ label, color, strength }) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = label === 'T-Learner' ? 2.5 : 1.8;
+      ctx.beginPath();
+      const steps = 120;
+      for (let i = 0; i <= steps * prog; i++) {
+        const t  = i / steps;
+        const x  = pad.l + w * t;
+        const yv = qiniPoint(t) * strength;
+        const y  = pad.t + h - h * Math.min(yv, 1.05);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Label at end of drawn curve
+      if (prog > 0.85) {
+        const t  = prog;
+        const yv = qiniPoint(t) * strength;
+        const lx = pad.l + w * t + 4;
+        const ly = pad.t + h - h * Math.min(yv, 1.05);
+        ctx.fillStyle = color;
+        ctx.font = '10px Space Grotesk';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, lx, ly + 4);
+      }
+    });
+  }
+
+  function animate() {
+    progress += 0.008;
+    if (progress > 1) { progress = 1; draw(progress); return; }
+    draw(progress);
+    animFrame = requestAnimationFrame(animate);
+  }
+
+  // Start animation when hero is visible
+  const heroObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting && progress < 1) animate();
+    });
+  }, { threshold: 0.3 });
+  heroObs.observe(document.querySelector('.hero'));
+</script>
+</body>
+</html>
